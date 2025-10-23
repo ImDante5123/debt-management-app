@@ -20,6 +20,7 @@ export default function DebtsPage() {
       currentBalance: 3250,
       interestRate: 18.99,
       minimumPayment: 125,
+      strategy: 'avalanche',
     },
     {
       id: '2',
@@ -28,6 +29,7 @@ export default function DebtsPage() {
       currentBalance: 8500,
       interestRate: 5.5,
       minimumPayment: 200,
+      strategy: 'normal',
     },
     {
       id: '3',
@@ -36,6 +38,7 @@ export default function DebtsPage() {
       currentBalance: 4000,
       interestRate: 7.2,
       minimumPayment: 225,
+      strategy: 'snowball',
     },
   ]);
 
@@ -53,6 +56,7 @@ export default function DebtsPage() {
     const debt: Debt = {
       ...newDebt,
       id: Date.now().toString(),
+      strategy: 'normal',
     };
     setDebts([...debts, debt]);
     toast({

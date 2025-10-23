@@ -2,13 +2,15 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { DollarSign, Percent, Calendar, TrendingDown, MoreVertical } from "lucide-react";
+import { DollarSign, Percent, Calendar, TrendingDown, MoreVertical, TrendingUp } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+export type DebtStrategy = 'normal' | 'avalanche' | 'snowball' | 'custom';
 
 export interface Debt {
   id: string;
@@ -17,6 +19,8 @@ export interface Debt {
   currentBalance: number;
   interestRate: number;
   minimumPayment: number;
+  strategy?: DebtStrategy;
+  customExtraPayment?: number;
 }
 
 interface DebtCardProps {
@@ -25,6 +29,13 @@ interface DebtCardProps {
   onEdit?: (debt: Debt) => void;
   onDelete?: (debtId: string) => void;
 }
+
+const strategyLabels: Record<DebtStrategy, string> = {
+  normal: 'Normal',
+  avalanche: 'Avalanche',
+  snowball: 'Snowball',
+  custom: 'Custom',
+};
 
 export default function DebtCard({ debt, onLogPayment, onEdit, onDelete }: DebtCardProps) {
   const progress = ((debt.originalAmount - debt.currentBalance) / debt.originalAmount) * 100;
@@ -46,6 +57,12 @@ export default function DebtCard({ debt, onLogPayment, onEdit, onDelete }: DebtC
               <Percent className="w-3 h-3 mr-1" />
               {debt.interestRate.toFixed(2)}%
             </Badge>
+            {debt.strategy && (
+              <Badge variant="outline" className="text-xs" data-testid={`badge-strategy-${debt.id}`}>
+                <TrendingUp className="w-3 h-3 mr-1" />
+                {strategyLabels[debt.strategy]}
+              </Badge>
+            )}
           </div>
         </div>
         <DropdownMenu>
