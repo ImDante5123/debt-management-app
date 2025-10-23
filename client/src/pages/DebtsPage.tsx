@@ -10,8 +10,10 @@ import PortfolioProgress from "@/components/PortfolioProgress";
 import AddDebtDialog from "@/components/AddDebtDialog";
 import PaymentDialog from "@/components/PaymentDialog";
 import MilestoneDialog from "@/components/MilestoneDialog";
+import ShareDebtDialog from "@/components/ShareDebtDialog";
+import JoinDebtDialog from "@/components/JoinDebtDialog";
 import ThemeToggle from "@/components/ThemeToggle";
-import { Plus } from "lucide-react";
+import { Plus, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { checkMilestoneReached, triggerConfetti, type Milestone } from "@/lib/milestones";
 
@@ -49,6 +51,9 @@ export default function DebtsPage() {
   const [celebrationMilestone, setCelebrationMilestone] = useState<Milestone | null>(null);
   const [celebrationDebtName, setCelebrationDebtName] = useState("");
   const [milestoneDialogOpen, setMilestoneDialogOpen] = useState(false);
+  const [sharingDebt, setSharingDebt] = useState<Debt | null>(null);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [joinDialogOpen, setJoinDialogOpen] = useState(false);
   const { toast } = useToast();
 
   // Fetch debts
@@ -315,6 +320,11 @@ export default function DebtsPage() {
     setPaymentDialogOpen(true);
   };
 
+  const handleShareDebt = (debt: Debt) => {
+    setSharingDebt(debt);
+    setShareDialogOpen(true);
+  };
+
   const totalDebt = debts.reduce((sum, debt) => sum + debt.currentBalance, 0);
   const totalOriginal = debts.reduce((sum, debt) => sum + debt.originalAmount, 0);
   const totalMonthly = debts.reduce((sum, debt) => sum + debt.minimumPayment, 0);
@@ -371,9 +381,20 @@ export default function DebtsPage() {
             avgInterestRate={avgInterest}
           />
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">Your Debts</h2>
-            <AddDebtDialog onAdd={(debt) => addDebtMutation.mutate(debt)} />
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setJoinDialogOpen(true)}
+                data-testid="button-join-shared-debt"
+              >
+                <UserPlus className="w-4 h-4 mr-2" />
+                Join Debt
+              </Button>
+              <AddDebtDialog onAdd={(debt) => addDebtMutation.mutate(debt)} />
+            </div>
           </div>
 
           {debts.length === 0 ? (
@@ -404,6 +425,7 @@ export default function DebtsPage() {
                   onLogPayment={handleLogPayment}
                   onEdit={(debt) => setEditingDebt(debt)}
                   onDelete={(id) => deleteDebtMutation.mutate(id)}
+                  onShare={handleShareDebt}
                 />
               ))}
             </div>
@@ -438,6 +460,21 @@ export default function DebtsPage() {
           trigger={<div />}
         />
       )}
+
+      <ShareDebtDialog
+        debtId={sharingDebt?.id || ""}
+        debtName={sharingDebt?.name || ""}
+        open={shareDialogOpen}
+        onOpenChange={(open) => {
+          setShareDialogOpen(open);
+          if (!open) setSharingDebt(null);
+        }}
+      />
+
+      <JoinDebtDialog
+        open={joinDialogOpen}
+        onOpenChange={setJoinDialogOpen}
+      />
     </div>
   );
 }

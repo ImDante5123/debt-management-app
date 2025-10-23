@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { DollarSign, Percent, Calendar, TrendingDown, MoreVertical, TrendingUp } from "lucide-react";
+import { DollarSign, Percent, Calendar, TrendingDown, MoreVertical, TrendingUp, Users } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,6 +28,8 @@ interface DebtCardProps {
   onLogPayment?: (debt: Debt) => void;
   onEdit?: (debt: Debt) => void;
   onDelete?: (debtId: string) => void;
+  onShare?: (debt: Debt) => void;
+  isShared?: boolean;
 }
 
 const strategyLabels: Record<DebtStrategy, string> = {
@@ -37,7 +39,7 @@ const strategyLabels: Record<DebtStrategy, string> = {
   custom: 'Custom',
 };
 
-export default function DebtCard({ debt, onLogPayment, onEdit, onDelete }: DebtCardProps) {
+export default function DebtCard({ debt, onLogPayment, onEdit, onDelete, onShare, isShared }: DebtCardProps) {
   const progress = ((debt.originalAmount - debt.currentBalance) / debt.originalAmount) * 100;
   const isHighInterest = debt.interestRate > 10;
 
@@ -48,7 +50,7 @@ export default function DebtCard({ debt, onLogPayment, onEdit, onDelete }: DebtC
           <h3 className="font-semibold text-lg truncate" data-testid={`text-debt-name-${debt.id}`}>
             {debt.name}
           </h3>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex items-center gap-2 mt-1 flex-wrap">
             <Badge
               variant={isHighInterest ? "destructive" : "secondary"}
               className="text-xs"
@@ -63,6 +65,12 @@ export default function DebtCard({ debt, onLogPayment, onEdit, onDelete }: DebtC
                 {strategyLabels[debt.strategy]}
               </Badge>
             )}
+            {isShared && (
+              <Badge variant="outline" className="text-xs" data-testid={`badge-shared-${debt.id}`}>
+                <Users className="w-3 h-3 mr-1" />
+                Shared
+              </Badge>
+            )}
           </div>
         </div>
         <DropdownMenu>
@@ -72,6 +80,12 @@ export default function DebtCard({ debt, onLogPayment, onEdit, onDelete }: DebtC
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {onShare && (
+              <DropdownMenuItem onClick={() => onShare(debt)} data-testid={`button-share-${debt.id}`}>
+                <Users className="w-4 h-4 mr-2" />
+                Share Debt
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={() => onEdit?.(debt)} data-testid={`button-edit-${debt.id}`}>
               Edit Debt
             </DropdownMenuItem>
