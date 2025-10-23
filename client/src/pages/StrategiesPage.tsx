@@ -1,21 +1,97 @@
 import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/authUtils";
 import DebtStrategySelector from "@/components/DebtStrategySelector";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Card } from "@/components/ui/card";
 import { TrendingUp, DollarSign, Calendar, TrendingDown } from "lucide-react";
 import type { Debt, DebtStrategy } from "@/components/DebtCard";
 
-interface StrategiesPageProps {
-  debts: Debt[];
-  onStrategyChange: (debtId: string, strategy: DebtStrategy, customExtraPayment?: number) => void;
+// Database Debt type (from API)
+interface DbDebt {
+  id: string;
+  userId: string;
+  name: string;
+  totalOwed: string;
+  currentBalance: string;
+  interestRate: string;
+  minimumPayment: string;
+  strategy: string;
+  createdAt: string | null;
+  updatedAt: string | null;
 }
 
-export default function StrategiesPage({ debts, onStrategyChange }: StrategiesPageProps) {
+// Map database debt to UI debt
+function mapDbDebtToUiDebt(dbDebt: DbDebt): Debt {
+  return {
+    id: dbDebt.id,
+    name: dbDebt.name,
+    originalAmount: parseFloat(dbDebt.totalOwed),
+    currentBalance: parseFloat(dbDebt.currentBalance),
+    interestRate: parseFloat(dbDebt.interestRate),
+    minimumPayment: parseFloat(dbDebt.minimumPayment),
+    strategy: dbDebt.strategy as Debt['strategy'],
+  };
+}
+
+export default function StrategiesPage() {
   const [projections, setProjections] = useState({
     totalInterest: 0,
     payoffDate: '',
     monthsToPayoff: 0,
   });
+  const { toast } = useToast();
+
+  // Fetch debts
+  const { data: dbDebts, isLoading } = useQuery<DbDebt[]>({
+    queryKey: ["/api/debts"],
+  });
+
+  const debts = dbDebts ? dbDebts.map(mapDbDebtToUiDebt) : [];
+
+  // Update strategy mutation
+  const updateStrategyMutation = useMutation({
+    mutationFn: async ({ debtId, strategy, customExtraPayment }: {
+      debtId: string;
+      strategy: DebtStrategy;
+      customExtraPayment?: number;
+    }) => {
+      return await apiRequest("PATCH", `/api/debts/${debtId}`, {
+        strategy,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/debts"] });
+      toast({
+        title: "Strategy Updated",
+        description: "Debt payoff strategy has been updated.",
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to update strategy. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleStrategyChange = (debtId: string, strategy: DebtStrategy, customExtraPayment?: number) => {
+    updateStrategyMutation.mutate({ debtId, strategy, customExtraPayment });
+  };
 
   useEffect(() => {
     // Calculate overall projections based on individual debt strategies
@@ -64,6 +140,27 @@ export default function StrategiesPage({ debts, onStrategyChange }: StrategiesPa
       payoffDate: payoffDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
     });
   }, [debts]);
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col h-screen bg-background">
+        <header className="sticky top-0 z-40 bg-card border-b border-border">
+          <div className="flex items-center justify-between p-4">
+            <div>
+              <h1 className="text-xl font-bold" data-testid="text-page-title">Payoff Strategies</h1>
+              <p className="text-xs text-muted-foreground">Set strategy for each debt</p>
+            </div>
+            <ThemeToggle />
+          </div>
+        </header>
+        <main className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <p className="text-muted-foreground">Loading strategies...</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-screen bg-background">
@@ -133,7 +230,7 @@ export default function StrategiesPage({ debts, onStrategyChange }: StrategiesPa
                     <DebtStrategySelector
                       key={debt.id}
                       debt={debt}
-                      onStrategyChange={onStrategyChange}
+                      onStrategyChange={handleStrategyChange}
                     />
                   ))}
                 </div>

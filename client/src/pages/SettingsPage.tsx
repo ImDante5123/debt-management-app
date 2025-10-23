@@ -1,19 +1,34 @@
+import { useAuth } from "@/hooks/useAuth";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Moon, Sun, Trash2, Download, Info } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Moon, Sun, LogOut, Info } from "lucide-react";
+
+interface User {
+  id: string;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  profileImageUrl: string | null;
+}
 
 export default function SettingsPage() {
-  const handleClearData = () => {
-    if (confirm('Are you sure you want to clear all data? This cannot be undone.')) {
-      console.log('Clear all data');
-      // todo: implement data clearing
-    }
+  const { user } = useAuth();
+  const typedUser = user as User | undefined;
+
+  const handleLogout = () => {
+    window.location.href = "/api/logout";
   };
 
-  const handleExportData = () => {
-    console.log('Export data as CSV');
-    // todo: implement data export
+  const getUserInitials = () => {
+    if (typedUser?.firstName && typedUser?.lastName) {
+      return `${typedUser.firstName[0]}${typedUser.lastName[0]}`.toUpperCase();
+    }
+    if (typedUser?.email) {
+      return typedUser.email[0].toUpperCase();
+    }
+    return "U";
   };
 
   return (
@@ -30,6 +45,43 @@ export default function SettingsPage() {
 
       <main className="flex-1 overflow-auto pb-20">
         <div className="max-w-md mx-auto p-4 space-y-6">
+          <div>
+            <h2 className="text-sm font-semibold mb-3 text-muted-foreground uppercase tracking-wide">
+              Account
+            </h2>
+            <Card className="p-4">
+              <div className="flex items-center gap-3 mb-4">
+                <Avatar className="w-12 h-12">
+                  <AvatarImage src={typedUser?.profileImageUrl || undefined} alt="Profile" />
+                  <AvatarFallback className="bg-primary/10 text-primary">
+                    {getUserInitials()}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <p className="font-medium" data-testid="text-user-name">
+                    {typedUser?.firstName && typedUser?.lastName 
+                      ? `${typedUser.firstName} ${typedUser.lastName}`
+                      : typedUser?.email || 'User'}
+                  </p>
+                  {typedUser?.email && (
+                    <p className="text-xs text-muted-foreground" data-testid="text-user-email">
+                      {typedUser.email}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={handleLogout}
+                data-testid="button-logout"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Log Out
+              </Button>
+            </Card>
+          </div>
+
           <div>
             <h2 className="text-sm font-semibold mb-3 text-muted-foreground uppercase tracking-wide">
               Appearance
@@ -53,57 +105,6 @@ export default function SettingsPage() {
 
           <div>
             <h2 className="text-sm font-semibold mb-3 text-muted-foreground uppercase tracking-wide">
-              Data Management
-            </h2>
-            <div className="space-y-3">
-              <Card className="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Download className="w-4 h-4 text-muted-foreground" />
-                      <p className="font-medium">Export Data</p>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Download your debts and payment history as CSV
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleExportData}
-                    data-testid="button-export-data"
-                  >
-                    Export
-                  </Button>
-                </div>
-              </Card>
-
-              <Card className="p-4 border-destructive/20">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                      <p className="font-medium text-destructive">Clear All Data</p>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Permanently delete all debts and payment history
-                    </p>
-                  </div>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={handleClearData}
-                    data-testid="button-clear-data"
-                  >
-                    Clear
-                  </Button>
-                </div>
-              </Card>
-            </div>
-          </div>
-
-          <div>
-            <h2 className="text-sm font-semibold mb-3 text-muted-foreground uppercase tracking-wide">
               About
             </h2>
             <Card className="p-4">
@@ -112,13 +113,13 @@ export default function SettingsPage() {
                   <Info className="w-5 h-5 text-primary" />
                 </div>
                 <div className="flex-1">
-                  <p className="font-medium mb-1">Debt Manager</p>
+                  <p className="font-medium mb-1">Debt Payoff Tracker</p>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     A comprehensive tool to track multiple debts, log payments, and compare payoff strategies. 
-                    All data is stored locally in your browser.
+                    Your data is securely stored and synced across devices.
                   </p>
                   <p className="text-xs text-muted-foreground mt-2">
-                    Version 1.0.0
+                    Version 2.0.0
                   </p>
                 </div>
               </div>
