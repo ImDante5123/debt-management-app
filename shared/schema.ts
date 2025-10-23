@@ -7,6 +7,7 @@ import {
   varchar,
   numeric,
   text,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -100,7 +101,9 @@ export const sharedDebts = pgTable("shared_debts", {
     .references(() => debts.id, { onDelete: "cascade" }),
   role: text("role").notNull().default("collaborator"), // "owner" or "collaborator"
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  uniqueUserDebt: uniqueIndex("unique_user_debt_idx").on(table.userId, table.debtId),
+}));
 
 export const insertSharedDebtSchema = createInsertSchema(sharedDebts).omit({
   id: true,

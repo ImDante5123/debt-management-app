@@ -16,7 +16,7 @@ import {
   invites,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, or, sql } from "drizzle-orm";
+import { eq, and, desc, or, sql, gt } from "drizzle-orm";
 
 // Interface for storage operations
 export interface IStorage {
@@ -200,6 +200,22 @@ export class DatabaseStorage implements IStorage {
       .from(invites)
       .where(eq(invites.code, code.toUpperCase()));
     return invite;
+  }
+
+  async getActiveInvitesByDebtId(debtId: string): Promise<Invite[]> {
+    const now = new Date();
+    const activeInvites = await db
+      .select()
+      .from(invites)
+      .where(
+        and(
+          eq(invites.debtId, debtId),
+          eq(invites.status, "pending"),
+          gt(invites.expiresAt, now)
+        )
+      )
+      .orderBy(desc(invites.createdAt));
+    return activeInvites;
   }
 
   async acceptInvite(code: string, userId: string): Promise<SharedDebt | null> {

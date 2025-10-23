@@ -52,21 +52,35 @@ export default function ShareDebtDialog({
 }: ShareDebtDialogProps) {
   const { toast } = useToast();
   const [copiedCode, setCopiedCode] = useState(false);
-  const [inviteCode, setInviteCode] = useState<string | null>(null);
 
-  // Fetch shared users
-  const { data: sharedUsers, isLoading: loadingShared } = useQuery<SharedUser[]>({
-    queryKey: ["/api/debts", debtId, "shared"],
-    enabled: open,
+  // Fetch existing active invites
+  const { data: activeInvites, isLoading: loadingInvites } = useQuery<Invite[]>({
+    queryKey: ["/api/debts", debtId, "invites"],
+    enabled: open && !!debtId,
   });
+
+  // Use the most recent active invite if available
+  const inviteCode = activeInvites && activeInvites.length > 0 ? activeInvites[0].code : null;
+
+  // Fetch shared users (always refetch when dialog opens to get latest data)
+  const { data: sharedUsers, isLoading: loadingShared, error: sharedUsersError } = useQuery<SharedUser[]>({
+    queryKey: ["/api/debts", debtId, "shared"],
+    enabled: open && !!debtId,
+    refetchOnMount: true,
+  });
+
+  // Log any errors for debugging
+  if (sharedUsersError) {
+    console.error("Error fetching shared users:", sharedUsersError);
+  }
 
   // Generate invite code mutation
   const generateCodeMutation = useMutation({
     mutationFn: async () => {
       return await apiRequest("POST", `/api/debts/${debtId}/share`, {});
     },
-    onSuccess: (data: Invite) => {
-      setInviteCode(data.code);
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/debts", debtId, "invites"] });
       toast({
         title: "Invite Code Generated",
         description: "Share this code with someone to give them access.",
@@ -158,7 +172,9 @@ export default function ShareDebtDialog({
           {/* Invite Code Section */}
           <div className="space-y-2">
             <h3 className="text-sm font-medium">Invite Code</h3>
-            {!inviteCode ? (
+            {loadingInvites ? (
+              <p className="text-sm text-muted-foreground">Loading...</p>
+            ) : !inviteCode ? (
               <Button
                 onClick={handleGenerateCode}
                 disabled={generateCodeMutation.isPending}
@@ -168,24 +184,24 @@ export default function ShareDebtDialog({
                 {generateCodeMutation.isPending ? "Generating..." : "Generate Invite Code"}
               </Button>
             ) : (
-              <div className="flex items-center gap-2">
-                <div className="flex-1 p-3 bg-muted rounded-md font-mono text-lg font-bold text-center" data-testid="text-invite-code">
-                  {inviteCode}
+              <>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 p-3 bg-muted rounded-md font-mono text-lg font-bold text-center" data-testid="text-invite-code">
+                    {inviteCode}
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    onClick={handleCopyCode}
+                    data-testid="button-copy-code"
+                  >
+                    {copiedCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  </Button>
                 </div>
-                <Button
-                  size="icon"
-                  variant="outline"
-                  onClick={handleCopyCode}
-                  data-testid="button-copy-code"
-                >
-                  {copiedCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                </Button>
-              </div>
-            )}
-            {inviteCode && (
-              <p className="text-xs text-muted-foreground">
-                Code expires in 7 days. Share it with someone you trust.
-              </p>
+                <p className="text-xs text-muted-foreground">
+                  Code expires in 7 days. Share it with someone you trust.
+                </p>
+              </>
             )}
           </div>
 

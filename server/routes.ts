@@ -158,6 +158,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Sharing routes (all protected)
+  // Get active invite codes for a debt
+  app.get("/api/debts/:id/invites", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      
+      // Verify debt belongs to user (only owners can view invites)
+      const debt = await storage.getDebt(id);
+      if (!debt) {
+        return res.status(404).json({ message: "Debt not found" });
+      }
+      if (debt.userId !== userId) {
+        return res.status(403).json({ message: "Only the debt owner can view invites" });
+      }
+
+      const invites = await storage.getActiveInvitesByDebtId(id);
+      res.json(invites);
+    } catch (error) {
+      console.error("Error fetching invites:", error);
+      res.status(500).json({ message: "Failed to fetch invites" });
+    }
+  });
+
   // Generate invite code for a debt
   app.post("/api/debts/:id/share", isAuthenticated, async (req: any, res) => {
     try {
