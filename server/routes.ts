@@ -98,6 +98,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Payment routes (all protected)
+  app.get("/api/payments", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const payments = await storage.getPaymentsByUserId(userId);
+      res.json(payments);
+    } catch (error) {
+      console.error("Error fetching payments:", error);
+      res.status(500).json({ message: "Failed to fetch payments" });
+    }
+  });
+
   app.get("/api/debts/:debtId/payments", isAuthenticated, async (req: any, res) => {
     try {
       const { debtId } = req.params;

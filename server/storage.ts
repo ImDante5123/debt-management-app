@@ -27,6 +27,7 @@ export interface IStorage {
 
   // Payment operations
   getPaymentsByDebtId(debtId: string): Promise<Payment[]>;
+  getPaymentsByUserId(userId: string): Promise<Array<Payment & { debtName: string }>>;
   createPayment(payment: InsertPayment): Promise<Payment>;
   deletePaymentsByDebtId(debtId: string): Promise<void>;
 }
@@ -105,6 +106,23 @@ export class DatabaseStorage implements IStorage {
       .from(payments)
       .where(eq(payments.debtId, debtId))
       .orderBy(desc(payments.createdAt));
+  }
+
+  async getPaymentsByUserId(userId: string): Promise<Array<Payment & { debtName: string }>> {
+    const result = await db
+      .select({
+        payment: payments,
+        debtName: debts.name,
+      })
+      .from(payments)
+      .innerJoin(debts, eq(payments.debtId, debts.id))
+      .where(eq(debts.userId, userId))
+      .orderBy(desc(payments.createdAt));
+
+    return result.map((row: { payment: Payment; debtName: string }) => ({
+      ...row.payment,
+      debtName: row.debtName,
+    }));
   }
 
   async createPayment(paymentData: InsertPayment): Promise<Payment> {
