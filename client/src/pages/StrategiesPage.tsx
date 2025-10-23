@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import StrategyCard, { type PayoffStrategy } from "@/components/StrategyCard";
+import CustomStrategyDialog from "@/components/CustomStrategyDialog";
 import ThemeToggle from "@/components/ThemeToggle";
 import { TrendingUp } from "lucide-react";
 import type { Debt } from "@/components/DebtCard";
@@ -7,6 +8,35 @@ import type { Debt } from "@/components/DebtCard";
 export default function StrategiesPage() {
   // todo: remove mock functionality - calculate from actual debts
   const [strategies, setStrategies] = useState<PayoffStrategy[]>([]);
+  const [customDialogOpen, setCustomDialogOpen] = useState(false);
+
+  // Mock debts for calculations
+  const mockDebts: Debt[] = [
+    {
+      id: '1',
+      name: 'Credit Card - Chase',
+      originalAmount: 5000,
+      currentBalance: 3250,
+      interestRate: 18.99,
+      minimumPayment: 125,
+    },
+    {
+      id: '2',
+      name: 'Student Loan',
+      originalAmount: 12000,
+      currentBalance: 8500,
+      interestRate: 5.5,
+      minimumPayment: 200,
+    },
+    {
+      id: '3',
+      name: 'Car Loan',
+      originalAmount: 8000,
+      currentBalance: 4000,
+      interestRate: 7.2,
+      minimumPayment: 225,
+    },
+  ];
 
   useEffect(() => {
     // Mock calculation - in real app, this would calculate based on actual debts
@@ -44,6 +74,12 @@ export default function StrategiesPage() {
     setStrategies(mockStrategies);
   }, []);
 
+  const handleStrategyClick = (strategyName: string) => {
+    if (strategyName === 'Custom') {
+      setCustomDialogOpen(true);
+    }
+  };
+
   return (
     <div className="flex flex-col h-screen bg-background">
       <header className="sticky top-0 z-40 bg-card border-b border-border">
@@ -78,7 +114,19 @@ export default function StrategiesPage() {
 
               <div className="space-y-3">
                 {strategies.map((strategy) => (
-                  <StrategyCard key={strategy.name} strategy={strategy} />
+                  <div
+                    key={strategy.name}
+                    onClick={() => handleStrategyClick(strategy.name)}
+                    className={strategy.name === 'Custom' ? 'cursor-pointer' : ''}
+                    data-testid={`strategy-wrapper-${strategy.name.toLowerCase()}`}
+                  >
+                    <StrategyCard strategy={strategy} />
+                    {strategy.name === 'Custom' && (
+                      <p className="text-xs text-muted-foreground text-center mt-2">
+                        Tap to customize allocation
+                      </p>
+                    )}
+                  </div>
                 ))}
               </div>
 
@@ -103,6 +151,12 @@ export default function StrategiesPage() {
           )}
         </div>
       </main>
+
+      <CustomStrategyDialog
+        open={customDialogOpen}
+        onClose={() => setCustomDialogOpen(false)}
+        debts={mockDebts}
+      />
     </div>
   );
 }
