@@ -54,12 +54,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const userId = req.user.claims.sub;
       
-      // Verify debt belongs to user
-      const existingDebt = await storage.getDebt(id);
-      if (!existingDebt) {
-        return res.status(404).json({ message: "Debt not found" });
-      }
-      if (existingDebt.userId !== userId) {
+      // Verify user has access to debt (owner or collaborator)
+      const hasAccess = await storage.canUserAccessDebt(userId, id);
+      if (!hasAccess) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -114,12 +111,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { debtId } = req.params;
       const userId = req.user.claims.sub;
       
-      // Verify debt belongs to user
-      const debt = await storage.getDebt(debtId);
-      if (!debt) {
-        return res.status(404).json({ message: "Debt not found" });
-      }
-      if (debt.userId !== userId) {
+      // Verify user has access to debt
+      const hasAccess = await storage.canUserAccessDebt(userId, debtId);
+      if (!hasAccess) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -136,12 +130,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { debtId } = req.params;
       const userId = req.user.claims.sub;
       
-      // Verify debt belongs to user
-      const debt = await storage.getDebt(debtId);
-      if (!debt) {
-        return res.status(404).json({ message: "Debt not found" });
-      }
-      if (debt.userId !== userId) {
+      // Verify user has access to debt
+      const hasAccess = await storage.canUserAccessDebt(userId, debtId);
+      if (!hasAccess) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -163,6 +154,96 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Error creating payment:", error);
       res.status(500).json({ message: "Failed to create payment" });
+    }
+  });
+
+  // Sharing routes (all protected)
+  // Generate invite code for a debt
+  app.post("/api/debts/:id/share", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      
+      // Verify debt belongs to user (only owners can share)
+      const debt = await storage.getDebt(id);
+      if (!debt) {
+        return res.status(404).json({ message: "Debt not found" });
+      }
+      if (debt.userId !== userId) {
+        return res.status(403).json({ message: "Only the debt owner can share it" });
+      }
+
+      const invite = await storage.createInvite(id, userId);
+      res.json(invite);
+    } catch (error) {
+      console.error("Error creating invite:", error);
+      res.status(500).json({ message: "Failed to create invite" });
+    }
+  });
+
+  // Accept an invite code and join a shared debt
+  app.post("/api/invites/accept", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { code } = req.body;
+
+      if (!code || typeof code !== 'string') {
+        return res.status(400).json({ message: "Invalid invite code" });
+      }
+
+      const sharedDebt = await storage.acceptInvite(code, userId);
+      
+      if (!sharedDebt) {
+        return res.status(404).json({ message: "Invalid or expired invite code" });
+      }
+
+      res.json({ message: "Successfully joined shared debt", sharedDebt });
+    } catch (error) {
+      console.error("Error accepting invite:", error);
+      res.status(500).json({ message: "Failed to accept invite" });
+    }
+  });
+
+  // Get list of users who have access to a debt
+  app.get("/api/debts/:id/shared", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      
+      // Verify user has access to debt
+      const hasAccess = await storage.canUserAccessDebt(userId, id);
+      if (!hasAccess) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const sharedUsers = await storage.getSharedUsersByDebtId(id);
+      res.json(sharedUsers);
+    } catch (error) {
+      console.error("Error fetching shared users:", error);
+      res.status(500).json({ message: "Failed to fetch shared users" });
+    }
+  });
+
+  // Remove shared access for a user
+  app.delete("/api/debts/:id/shared/:targetUserId", isAuthenticated, async (req: any, res) => {
+    try {
+      const { id, targetUserId } = req.params;
+      const userId = req.user.claims.sub;
+      
+      // Verify debt belongs to user (only owners can remove access)
+      const debt = await storage.getDebt(id);
+      if (!debt) {
+        return res.status(404).json({ message: "Debt not found" });
+      }
+      if (debt.userId !== userId) {
+        return res.status(403).json({ message: "Only the debt owner can remove shared access" });
+      }
+
+      await storage.removeSharedAccess(id, targetUserId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error removing shared access:", error);
+      res.status(500).json({ message: "Failed to remove shared access" });
     }
   });
 
