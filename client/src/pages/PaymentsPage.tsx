@@ -1,8 +1,13 @@
 import { useState } from "react";
 import PaymentHistoryList, { type Payment } from "@/components/PaymentHistoryList";
 import ThemeToggle from "@/components/ThemeToggle";
+import type { Debt } from "@/components/DebtCard";
 
-export default function PaymentsPage() {
+interface PaymentsPageProps {
+  debts: Debt[];
+}
+
+export default function PaymentsPage({ debts }: PaymentsPageProps) {
   // todo: remove mock functionality - fetch from API
   const [payments] = useState<Payment[]>([
     {

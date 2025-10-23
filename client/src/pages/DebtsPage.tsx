@@ -6,42 +6,22 @@ import PaymentDialog from "@/components/PaymentDialog";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
 
-export default function DebtsPage() {
-  const { toast } = useToast();
-  
-  // todo: remove mock functionality - replace with API calls
-  const [debts, setDebts] = useState<Debt[]>([
-    {
-      id: '1',
-      name: 'Credit Card - Chase',
-      originalAmount: 5000,
-      currentBalance: 3250,
-      interestRate: 18.99,
-      minimumPayment: 125,
-      strategy: 'avalanche',
-    },
-    {
-      id: '2',
-      name: 'Student Loan',
-      originalAmount: 12000,
-      currentBalance: 8500,
-      interestRate: 5.5,
-      minimumPayment: 200,
-      strategy: 'normal',
-    },
-    {
-      id: '3',
-      name: 'Car Loan',
-      originalAmount: 8000,
-      currentBalance: 4000,
-      interestRate: 7.2,
-      minimumPayment: 225,
-      strategy: 'snowball',
-    },
-  ]);
+interface DebtsPageProps {
+  debts: Debt[];
+  onAddDebt: (newDebt: Omit<Debt, "id">) => void;
+  onUpdateDebt: (updatedDebt: Debt) => void;
+  onDeleteDebt: (debtId: string) => void;
+  onPaymentSubmit: (payment: { debtId: string; amount: number; date: string }) => void;
+}
 
+export default function DebtsPage({ 
+  debts, 
+  onAddDebt, 
+  onUpdateDebt, 
+  onDeleteDebt, 
+  onPaymentSubmit 
+}: DebtsPageProps) {
   const [selectedDebt, setSelectedDebt] = useState<Debt | null>(null);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
@@ -52,61 +32,9 @@ export default function DebtsPage() {
     ? debts.reduce((sum, debt) => sum + debt.interestRate, 0) / debts.length 
     : 0;
 
-  const handleAddDebt = (newDebt: Omit<Debt, "id">) => {
-    const debt: Debt = {
-      ...newDebt,
-      id: Date.now().toString(),
-      strategy: 'normal',
-    };
-    setDebts([...debts, debt]);
-    toast({
-      title: "Debt Added",
-      description: `${debt.name} has been added to your list.`,
-    });
-  };
-
-  const handleUpdateDebt = (updatedDebt: Debt) => {
-    setDebts(debts.map(d => d.id === updatedDebt.id ? updatedDebt : d));
-    setEditingDebt(null);
-    toast({
-      title: "Debt Updated",
-      description: `${updatedDebt.name} has been updated.`,
-    });
-  };
-
-  const handleDeleteDebt = (debtId: string) => {
-    const debt = debts.find(d => d.id === debtId);
-    setDebts(debts.filter(d => d.id !== debtId));
-    toast({
-      title: "Debt Deleted",
-      description: `${debt?.name || 'Debt'} has been removed.`,
-      variant: "destructive",
-    });
-  };
-
   const handleLogPayment = (debt: Debt) => {
     setSelectedDebt(debt);
     setPaymentDialogOpen(true);
-  };
-
-  const handlePaymentSubmit = (payment: { debtId: string; amount: number; date: string }) => {
-    const debt = debts.find(d => d.id === payment.debtId);
-    if (!debt) return;
-
-    const monthlyInterest = debt.currentBalance * (debt.interestRate / 100 / 12);
-    const principal = Math.max(0, payment.amount - monthlyInterest);
-    const newBalance = Math.max(0, debt.currentBalance - principal);
-
-    setDebts(debts.map(d => 
-      d.id === payment.debtId 
-        ? { ...d, currentBalance: newBalance }
-        : d
-    ));
-
-    toast({
-      title: "Payment Logged",
-      description: `$${payment.amount} payment recorded for ${debt.name}`,
-    });
   };
 
   return (
@@ -132,7 +60,7 @@ export default function DebtsPage() {
 
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">Your Debts</h2>
-            <AddDebtDialog onAdd={handleAddDebt} />
+            <AddDebtDialog onAdd={onAddDebt} />
           </div>
 
           {debts.length === 0 ? (
@@ -145,7 +73,7 @@ export default function DebtsPage() {
                 Add your first debt to start tracking
               </p>
               <AddDebtDialog
-                onAdd={handleAddDebt}
+                onAdd={onAddDebt}
                 trigger={
                   <Button data-testid="button-add-first-debt">
                     <Plus className="w-4 h-4 mr-2" />
@@ -162,7 +90,7 @@ export default function DebtsPage() {
                   debt={debt}
                   onLogPayment={handleLogPayment}
                   onEdit={(debt) => setEditingDebt(debt)}
-                  onDelete={handleDeleteDebt}
+                  onDelete={onDeleteDebt}
                 />
               ))}
             </div>
@@ -177,13 +105,16 @@ export default function DebtsPage() {
           setPaymentDialogOpen(false);
           setSelectedDebt(null);
         }}
-        onSubmit={handlePaymentSubmit}
+        onSubmit={onPaymentSubmit}
       />
 
       {editingDebt && (
         <AddDebtDialog
           editDebt={editingDebt}
-          onUpdate={handleUpdateDebt}
+          onUpdate={(debt) => {
+            onUpdateDebt(debt);
+            setEditingDebt(null);
+          }}
           trigger={<div />}
         />
       )}

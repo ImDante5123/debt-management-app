@@ -5,53 +5,17 @@ import { Card } from "@/components/ui/card";
 import { TrendingUp, DollarSign, Calendar, TrendingDown } from "lucide-react";
 import type { Debt, DebtStrategy } from "@/components/DebtCard";
 
-export default function StrategiesPage() {
-  // todo: remove mock functionality - get from actual debts
-  const [debts, setDebts] = useState<Debt[]>([
-    {
-      id: '1',
-      name: 'Credit Card - Chase',
-      originalAmount: 5000,
-      currentBalance: 3250,
-      interestRate: 18.99,
-      minimumPayment: 125,
-      strategy: 'avalanche',
-    },
-    {
-      id: '2',
-      name: 'Student Loan',
-      originalAmount: 12000,
-      currentBalance: 8500,
-      interestRate: 5.5,
-      minimumPayment: 200,
-      strategy: 'normal',
-    },
-    {
-      id: '3',
-      name: 'Car Loan',
-      originalAmount: 8000,
-      currentBalance: 4000,
-      interestRate: 7.2,
-      minimumPayment: 225,
-      strategy: 'snowball',
-    },
-  ]);
+interface StrategiesPageProps {
+  debts: Debt[];
+  onStrategyChange: (debtId: string, strategy: DebtStrategy, customExtraPayment?: number) => void;
+}
 
+export default function StrategiesPage({ debts, onStrategyChange }: StrategiesPageProps) {
   const [projections, setProjections] = useState({
     totalInterest: 0,
     payoffDate: '',
     monthsToPayoff: 0,
   });
-
-  const handleStrategyChange = (debtId: string, strategy: DebtStrategy, customExtraPayment?: number) => {
-    setDebts(prevDebts =>
-      prevDebts.map(debt =>
-        debt.id === debtId
-          ? { ...debt, strategy, customExtraPayment }
-          : debt
-      )
-    );
-  };
 
   useEffect(() => {
     // Calculate overall projections based on individual debt strategies
@@ -169,7 +133,7 @@ export default function StrategiesPage() {
                     <DebtStrategySelector
                       key={debt.id}
                       debt={debt}
-                      onStrategyChange={handleStrategyChange}
+                      onStrategyChange={onStrategyChange}
                     />
                   ))}
                 </div>
