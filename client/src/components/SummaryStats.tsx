@@ -50,7 +50,7 @@ export default function SummaryStats({
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-muted-foreground mb-1">{stat.label}</p>
-                <p className="font-mono text-2xl font-bold truncate" data-testid={`${stat.testId}-value`}>
+                <p className="font-mono text-xl sm:text-2xl font-bold break-words" data-testid={`${stat.testId}-value`}>
                   {stat.value}
                 </p>
               </div>
