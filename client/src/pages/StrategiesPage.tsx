@@ -4,6 +4,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import DebtStrategySelector from "@/components/DebtStrategySelector";
+import StrategyComparisonChart from "@/components/StrategyComparisonChart";
+import WhatIfCalculator from "@/components/WhatIfCalculator";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Card } from "@/components/ui/card";
 import { TrendingUp, DollarSign, Calendar, TrendingDown } from "lucide-react";
@@ -188,6 +190,10 @@ export default function StrategiesPage() {
             </div>
           ) : (
             <div className="space-y-4">
+              <WhatIfCalculator debts={debts} />
+              
+              <StrategyComparisonChart debts={debts} />
+
               <Card className="p-4 bg-primary/5 border-primary/20">
                 <h3 className="font-semibold mb-3 text-sm">Overall Projection</h3>
                 <div className="space-y-2">

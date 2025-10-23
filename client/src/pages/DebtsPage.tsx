@@ -6,11 +6,14 @@ import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import DebtCard, { type Debt } from "@/components/DebtCard";
 import SummaryStats from "@/components/SummaryStats";
+import PortfolioProgress from "@/components/PortfolioProgress";
 import AddDebtDialog from "@/components/AddDebtDialog";
 import PaymentDialog from "@/components/PaymentDialog";
+import MilestoneDialog from "@/components/MilestoneDialog";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { checkMilestoneReached, triggerConfetti, type Milestone } from "@/lib/milestones";
 
 // Database Debt type (from API)
 interface DbDebt {
@@ -43,6 +46,9 @@ export default function DebtsPage() {
   const [selectedDebt, setSelectedDebt] = useState<Debt | null>(null);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
+  const [celebrationMilestone, setCelebrationMilestone] = useState<Milestone | null>(null);
+  const [celebrationDebtName, setCelebrationDebtName] = useState("");
+  const [milestoneDialogOpen, setMilestoneDialogOpen] = useState(false);
   const { toast } = useToast();
 
   // Fetch debts
@@ -216,6 +222,9 @@ export default function DebtsPage() {
     const debt = debts.find(d => d.id === payment.debtId);
     if (!debt) return;
 
+    // Calculate previous progress
+    const previousProgress = ((debt.originalAmount - debt.currentBalance) / debt.originalAmount) * 100;
+
     let principalPaid = 0;
     let interestPaid = 0;
     let newBalance = debt.currentBalance;
@@ -237,6 +246,12 @@ export default function DebtsPage() {
       savings = calculateInterestSavings(debt, payment.amount);
     }
 
+    // Calculate new progress
+    const newProgress = ((debt.originalAmount - newBalance) / debt.originalAmount) * 100;
+
+    // Check for milestone
+    const milestone = checkMilestoneReached(payment.debtId, previousProgress, newProgress);
+
     // Submit payment to API
     apiRequest("POST", `/api/debts/${payment.debtId}/payments`, {
       amount: payment.amount.toString(),
@@ -247,7 +262,13 @@ export default function DebtsPage() {
     }).then(() => {
       queryClient.invalidateQueries({ queryKey: ["/api/debts"] });
       
-      if (payment.paymentType === 'extra-principal' && savings) {
+      // Check if milestone reached
+      if (milestone) {
+        triggerConfetti();
+        setCelebrationMilestone(milestone);
+        setCelebrationDebtName(debt.name);
+        setMilestoneDialogOpen(true);
+      } else if (payment.paymentType === 'extra-principal' && savings) {
         // Show savings notification
         toast({
           title: "💰 Great Job! You Just Saved Money!",
@@ -295,6 +316,7 @@ export default function DebtsPage() {
   };
 
   const totalDebt = debts.reduce((sum, debt) => sum + debt.currentBalance, 0);
+  const totalOriginal = debts.reduce((sum, debt) => sum + debt.originalAmount, 0);
   const totalMonthly = debts.reduce((sum, debt) => sum + debt.minimumPayment, 0);
   const avgInterest = debts.length > 0 
     ? debts.reduce((sum, debt) => sum + debt.interestRate, 0) / debts.length 
@@ -335,6 +357,13 @@ export default function DebtsPage() {
 
       <main className="flex-1 overflow-auto pb-20">
         <div className="max-w-md mx-auto p-4 space-y-6">
+          {debts.length > 0 && (
+            <PortfolioProgress 
+              totalOriginal={totalOriginal}
+              totalCurrent={totalDebt}
+            />
+          )}
+          
           <SummaryStats
             totalDebt={totalDebt}
             totalMonthlyPayment={totalMonthly}
@@ -390,6 +419,13 @@ export default function DebtsPage() {
           setSelectedDebt(null);
         }}
         onSubmit={handlePaymentSubmit}
+      />
+
+      <MilestoneDialog
+        open={milestoneDialogOpen}
+        onClose={() => setMilestoneDialogOpen(false)}
+        milestone={celebrationMilestone}
+        debtName={celebrationDebtName}
       />
 
       {editingDebt && (

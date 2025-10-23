@@ -1,9 +1,12 @@
 import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Moon, Sun, LogOut, Info } from "lucide-react";
+import { exportDebtsToCSV } from "@/lib/csvExport";
+import type { Debt } from "@/components/DebtCard";
+import { Moon, Sun, LogOut, Info, Download } from "lucide-react";
 
 interface User {
   id: string;
@@ -13,12 +16,48 @@ interface User {
   profileImageUrl: string | null;
 }
 
+interface DbDebt {
+  id: string;
+  userId: string;
+  name: string;
+  totalOwed: string;
+  currentBalance: string;
+  interestRate: string;
+  minimumPayment: string;
+  strategy: string;
+}
+
+function mapDbDebtToDebt(dbDebt: DbDebt): Debt {
+  return {
+    id: dbDebt.id,
+    name: dbDebt.name,
+    originalAmount: parseFloat(dbDebt.totalOwed),
+    currentBalance: parseFloat(dbDebt.currentBalance),
+    interestRate: parseFloat(dbDebt.interestRate),
+    minimumPayment: parseFloat(dbDebt.minimumPayment),
+    strategy: dbDebt.strategy as Debt['strategy'],
+  };
+}
+
 export default function SettingsPage() {
   const { user } = useAuth();
   const typedUser = user as User | undefined;
 
+  const { data: dbDebts } = useQuery<DbDebt[]>({
+    queryKey: ["/api/debts"],
+  });
+
+  const debts = dbDebts?.map(mapDbDebtToDebt) || [];
+
   const handleLogout = () => {
     window.location.href = "/api/logout";
+  };
+
+  const handleExportCSV = () => {
+    if (debts.length === 0) {
+      return;
+    }
+    exportDebtsToCSV(debts);
   };
 
   const getUserInitials = () => {
@@ -79,6 +118,35 @@ export default function SettingsPage() {
                 <LogOut className="w-4 h-4 mr-2" />
                 Log Out
               </Button>
+            </Card>
+          </div>
+
+          <div>
+            <h2 className="text-sm font-semibold mb-3 text-muted-foreground uppercase tracking-wide">
+              Data Export
+            </h2>
+            <Card className="p-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center flex-shrink-0">
+                  <Download className="w-5 h-5 text-success" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium mb-1">Export to CSV</p>
+                  <p className="text-xs text-muted-foreground mb-3">
+                    Download all your debts as a CSV file for backup or analysis.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleExportCSV}
+                    disabled={debts.length === 0}
+                    data-testid="button-export-csv"
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Debts
+                  </Button>
+                </div>
+              </div>
             </Card>
           </div>
 
