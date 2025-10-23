@@ -76,6 +76,52 @@ function AppContent() {
     });
   };
 
+  const calculateInterestSavings = (debt: Debt, extraPrincipal: number) => {
+    // Calculate how much interest you save by paying extra principal
+    const monthlyRate = debt.interestRate / 100 / 12;
+    
+    // Calculate payoff time and interest WITHOUT extra payment
+    let balanceWithout = debt.currentBalance;
+    let monthsWithout = 0;
+    let totalInterestWithout = 0;
+    const maxMonths = 600;
+
+    while (balanceWithout > 0.01 && monthsWithout < maxMonths) {
+      const interest = balanceWithout * monthlyRate;
+      const principal = Math.min(debt.minimumPayment - interest, balanceWithout);
+      
+      if (principal <= 0) break;
+      
+      totalInterestWithout += interest;
+      balanceWithout -= principal;
+      monthsWithout++;
+    }
+
+    // Calculate payoff time and interest WITH extra payment
+    let balanceWith = debt.currentBalance - extraPrincipal;
+    let monthsWith = 0;
+    let totalInterestWith = 0;
+
+    while (balanceWith > 0.01 && monthsWith < maxMonths) {
+      const interest = balanceWith * monthlyRate;
+      const principal = Math.min(debt.minimumPayment - interest, balanceWith);
+      
+      if (principal <= 0) break;
+      
+      totalInterestWith += interest;
+      balanceWith -= principal;
+      monthsWith++;
+    }
+
+    const interestSaved = totalInterestWithout - totalInterestWith;
+    const monthsSaved = monthsWithout - monthsWith;
+
+    return {
+      interestSaved: Math.max(0, interestSaved),
+      monthsSaved: Math.max(0, monthsSaved),
+    };
+  };
+
   const handlePaymentSubmit = (payment: { 
     debtId: string; 
     amount: number; 
@@ -86,6 +132,7 @@ function AppContent() {
     if (!debt) return;
 
     let newBalance = debt.currentBalance;
+    let savings = null;
     
     if (payment.paymentType === 'regular') {
       // Regular payment: covers interest first, then principal
@@ -95,6 +142,9 @@ function AppContent() {
     } else {
       // Extra principal: full amount goes to principal
       newBalance = Math.max(0, debt.currentBalance - payment.amount);
+      
+      // Calculate savings for extra principal payment
+      savings = calculateInterestSavings(debt, payment.amount);
     }
 
     setDebts(debts.map(d => 
@@ -103,11 +153,28 @@ function AppContent() {
         : d
     ));
 
-    const paymentTypeLabel = payment.paymentType === 'regular' ? 'regular' : 'extra principal';
-    toast({
-      title: "Payment Logged",
-      description: `$${payment.amount} ${paymentTypeLabel} payment recorded for ${debt.name}`,
-    });
+    if (payment.paymentType === 'extra-principal' && savings) {
+      // Show savings notification for extra principal payments
+      toast({
+        title: "💰 Great Job! You Just Saved Money!",
+        description: (
+          <div className="space-y-1">
+            <p className="font-semibold">
+              By paying ${payment.amount.toLocaleString()} directly to principal:
+            </p>
+            <p>✓ You'll save ${savings.interestSaved.toFixed(2)} in interest</p>
+            <p>✓ You'll pay off this debt {savings.monthsSaved} months sooner</p>
+          </div>
+        ),
+        duration: 8000,
+      });
+    } else {
+      const paymentTypeLabel = payment.paymentType === 'regular' ? 'regular' : 'extra principal';
+      toast({
+        title: "Payment Logged",
+        description: `$${payment.amount} ${paymentTypeLabel} payment recorded for ${debt.name}`,
+      });
+    }
   };
 
   const handleStrategyChange = (debtId: string, strategy: DebtStrategy, customExtraPayment?: number) => {
