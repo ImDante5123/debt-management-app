@@ -98,20 +98,20 @@ export default function CustomStrategyDialog({ open, onClose, debts }: CustomStr
           <div className="space-y-2">
             <Label>Extra Payment Amount</Label>
             <div className="flex items-center gap-3">
-              <span className="text-sm font-mono w-16">${extraPayment}</span>
+              <span className="text-sm font-mono min-w-[80px]">${extraPayment.toLocaleString()}</span>
               <Slider
                 value={[extraPayment]}
                 onValueChange={(values) => setExtraPayment(values[0])}
                 min={0}
-                max={1000}
-                step={25}
+                max={1000000}
+                step={100}
                 className="flex-1"
                 data-testid="slider-extra-payment"
               />
             </div>
             <p className="text-xs text-muted-foreground">
               Total monthly: ${(totalMinimumPayment + extraPayment).toLocaleString()} 
-              (${totalMinimumPayment} minimum + ${extraPayment} extra)
+              (${totalMinimumPayment.toLocaleString()} minimum + ${extraPayment.toLocaleString()} extra)
             </p>
           </div>
 
