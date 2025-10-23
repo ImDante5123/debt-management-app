@@ -88,3 +88,47 @@ export const insertPaymentSchema = createInsertSchema(payments).omit({
 
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 export type Payment = typeof payments.$inferSelect;
+
+// Shared Debts table - tracks which users have access to which debts
+export const sharedDebts = pgTable("shared_debts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  debtId: varchar("debt_id")
+    .notNull()
+    .references(() => debts.id, { onDelete: "cascade" }),
+  role: text("role").notNull().default("collaborator"), // "owner" or "collaborator"
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertSharedDebtSchema = createInsertSchema(sharedDebts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertSharedDebt = z.infer<typeof insertSharedDebtSchema>;
+export type SharedDebt = typeof sharedDebts.$inferSelect;
+
+// Invites table - stores invite codes for sharing debts
+export const invites = pgTable("invites", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  code: varchar("code", { length: 6 }).notNull().unique(),
+  debtId: varchar("debt_id")
+    .notNull()
+    .references(() => debts.id, { onDelete: "cascade" }),
+  createdBy: varchar("created_by")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("pending"), // "pending", "accepted", "expired"
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertInviteSchema = createInsertSchema(invites).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertInvite = z.infer<typeof insertInviteSchema>;
+export type Invite = typeof invites.$inferSelect;
