@@ -12,7 +12,12 @@ interface DebtsPageProps {
   onAddDebt: (newDebt: Omit<Debt, "id">) => void;
   onUpdateDebt: (updatedDebt: Debt) => void;
   onDeleteDebt: (debtId: string) => void;
-  onPaymentSubmit: (payment: { debtId: string; amount: number; date: string }) => void;
+  onPaymentSubmit: (payment: { 
+    debtId: string; 
+    amount: number; 
+    date: string;
+    paymentType: 'regular' | 'extra-principal';
+  }) => void;
 }
 
 export default function DebtsPage({ 

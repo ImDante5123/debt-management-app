@@ -76,13 +76,26 @@ function AppContent() {
     });
   };
 
-  const handlePaymentSubmit = (payment: { debtId: string; amount: number; date: string }) => {
+  const handlePaymentSubmit = (payment: { 
+    debtId: string; 
+    amount: number; 
+    date: string;
+    paymentType: 'regular' | 'extra-principal';
+  }) => {
     const debt = debts.find(d => d.id === payment.debtId);
     if (!debt) return;
 
-    const monthlyInterest = debt.currentBalance * (debt.interestRate / 100 / 12);
-    const principal = Math.max(0, payment.amount - monthlyInterest);
-    const newBalance = Math.max(0, debt.currentBalance - principal);
+    let newBalance = debt.currentBalance;
+    
+    if (payment.paymentType === 'regular') {
+      // Regular payment: covers interest first, then principal
+      const monthlyInterest = debt.currentBalance * (debt.interestRate / 100 / 12);
+      const principal = Math.max(0, payment.amount - monthlyInterest);
+      newBalance = Math.max(0, debt.currentBalance - principal);
+    } else {
+      // Extra principal: full amount goes to principal
+      newBalance = Math.max(0, debt.currentBalance - payment.amount);
+    }
 
     setDebts(debts.map(d => 
       d.id === payment.debtId 
@@ -90,9 +103,10 @@ function AppContent() {
         : d
     ));
 
+    const paymentTypeLabel = payment.paymentType === 'regular' ? 'regular' : 'extra principal';
     toast({
       title: "Payment Logged",
-      description: `$${payment.amount} payment recorded for ${debt.name}`,
+      description: `$${payment.amount} ${paymentTypeLabel} payment recorded for ${debt.name}`,
     });
   };
 
